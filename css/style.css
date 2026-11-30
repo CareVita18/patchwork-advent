@@ -45,6 +45,9 @@ main {
 }
 
 h1, h2, h3 { font-family: var(--serif); line-height: 1.2; margin: 0 0 0.5rem; }
+h1, h2, h3, p, li, .story-q, .quiz-q, .draw-result, .trophy-headline { overflow-wrap: break-word; hyphens: auto; }
+/* Raster-Listen: Spalte darf schmaler werden als das längste Wort, damit umgebrochen wird. */
+.recap-list, .book, .tasks-list, .quiz-options, .draw-slots { grid-template-columns: minmax(0, 1fr); }
 h1 { font-size: 1.6rem; }
 h2 { font-size: 1.25rem; }
 p { margin: 0 0 0.75rem; }
@@ -342,7 +345,7 @@ img { max-width: 100%; height: auto; display: block; }
   background: rgba(255, 253, 248, 0.94);
 }
 .door-kicker { margin: 0 0 0.25rem; font-size: 0.8rem; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--red); }
-.door-head h1 { margin: 0; }
+.door-head h1 { margin: 0; font-size: clamp(1.25rem, 6.5vw, 1.6rem); }
 
 .block h2 { color: var(--red-dark); }
 .text-body p:last-child { margin-bottom: 0; }
@@ -483,7 +486,7 @@ figcaption { margin-top: 0.5rem; text-align: center; color: var(--ink-soft); fon
 /* ---------- Ziehen ---------- */
 
 .draw-slots { display: grid; gap: 1rem; }
-@media (min-width: 560px) { .draw-slots { grid-template-columns: 1fr 1fr; } }
+@media (min-width: 560px) { .draw-slots { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .draw-slot {
   padding: 1rem;
   border-radius: 12px;
