@@ -445,6 +445,82 @@ figcaption { margin-top: 0.5rem; text-align: center; color: var(--ink-soft); fon
 .story-saved-label { margin: 0 0 0.2rem; font-size: 0.85rem; font-weight: 700; color: var(--red-dark); }
 .story-saved-text { margin: 0; font-family: var(--hand); white-space: pre-wrap; }
 
+/* ---------- Auftrag ---------- */
+
+.tasks-list { display: grid; gap: 0.6rem; }
+.task {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  width: 100%;
+  min-height: 60px;
+  padding: 0.7rem 0.9rem;
+  border: 2px solid var(--linen-2);
+  border-radius: 12px;
+  background: var(--white);
+  font: 600 1.05rem/1.3 var(--sans);
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.task-box {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border: 2.5px solid var(--green);
+  border-radius: 8px;
+  color: #fff;
+  font-weight: 700;
+}
+.task.is-done { border-color: var(--green); background: #e5f0e8; }
+.task.is-done .task-box { background: var(--green); }
+.task.is-done .task-text { text-decoration: line-through; text-decoration-color: rgba(47, 90, 69, 0.5); }
+.tasks-done { margin: 0.9rem 0 0; font-weight: 700; color: var(--green-dark); text-align: center; }
+
+/* ---------- Ziehen ---------- */
+
+.draw-slots { display: grid; gap: 1rem; }
+@media (min-width: 560px) { .draw-slots { grid-template-columns: 1fr 1fr; } }
+.draw-slot {
+  padding: 1rem;
+  border-radius: 12px;
+  background: var(--linen);
+  border: 2px dashed var(--linen-2);
+  text-align: center;
+}
+.draw-label { margin: 0 0 0.4rem; font-weight: 700; color: var(--red-dark); }
+.draw-result {
+  min-height: 3.2rem;
+  display: grid;
+  place-items: center;
+  margin: 0 0 0.8rem;
+  font: 700 1.2rem/1.3 var(--serif);
+}
+.draw-result.is-empty { color: var(--ink-soft); font-size: 2rem; }
+.draw-result.is-spinning { color: var(--red); }
+
+/* ---------- Durchatmen ---------- */
+
+.breathe { text-align: center; }
+.breathe-stage { display: grid; place-items: center; height: 220px; }
+.breathe-circle {
+  width: 120px;
+  height: 120px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #f6d9a8, #c48a52);
+  box-shadow: 0 0 0 10px rgba(196, 138, 82, 0.18), 0 0 0 22px rgba(196, 138, 82, 0.08);
+  transform: scale(0.8);
+  transition-property: transform;
+  transition-timing-function: ease-in-out;
+}
+.breathe-circle.is-in { transform: scale(1.45); }
+.breathe-circle.is-out { transform: scale(0.8); }
+.breathe-word { font: 600 1.3rem var(--serif); margin: 0.4rem 0 0.2rem; }
+.breathe-clock { color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+
 /* ---------- Tabelle ---------- */
 
 .table-wrap { overflow-x: auto; }

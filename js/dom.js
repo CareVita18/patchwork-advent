@@ -1,5 +1,11 @@
 // Kleine Helfer für die Oberfläche.
 
+// Entfernt leere Teile (null, undefined, false). Wichtig vor replaceChildren(),
+// das null sonst wörtlich als „null“ anzeigt.
+export function compact(children) {
+  return children.flat(Infinity).filter((c) => c !== null && c !== undefined && c !== false);
+}
+
 export function el(tag, props = {}, ...children) {
   const node = document.createElement(tag);
   for (const [k, v] of Object.entries(props || {})) {
@@ -9,8 +15,7 @@ export function el(tag, props = {}, ...children) {
     else if (k.startsWith('on') && typeof v === 'function') node.addEventListener(k.slice(2).toLowerCase(), v);
     else node.setAttribute(k, v === true ? '' : v);
   }
-  for (const child of children.flat(Infinity)) {
-    if (child === null || child === undefined || child === false) continue;
+  for (const child of compact(children)) {
     node.append(child instanceof Node ? child : String(child));
   }
   return node;

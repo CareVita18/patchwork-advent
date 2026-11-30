@@ -6,8 +6,11 @@ import * as text from './blocks/text.js';
 import * as image from './blocks/image.js';
 import * as quiz from './blocks/quiz.js';
 import * as stories from './blocks/stories.js';
+import * as tasks from './blocks/tasks.js';
+import * as draw from './blocks/draw.js';
+import * as breathe from './blocks/breathe.js';
 
-export const RENDERERS = { text, image, quiz, stories };
+export const RENDERERS = { text, image, quiz, stories, tasks, draw, breathe };
 
 function backButton(label, extraClass) {
   return el(
