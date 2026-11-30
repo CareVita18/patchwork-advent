@@ -1,0 +1,10 @@
+{
+  "name": "patchwork-advent",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/",
+    "build": "node tools/build.mjs",
+    "check": "node tools/check.mjs"
+  }
+}
