@@ -96,6 +96,7 @@ function showQuilt() {
     index,
     now: now(),
     opened: openedDays(store),
+    family: meta.family,
     onOpen: (day) => {
       location.hash = `#/tuer/${day}`;
     },

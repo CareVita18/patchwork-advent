@@ -9,7 +9,7 @@ function note(today, visitedToday) {
   return `Heute wartet Türchen ${today} auf euch.`;
 }
 
-export function renderQuilt(container, { index, now, opened, onOpen, onLocked, onTable }) {
+export function renderQuilt(container, { index, now, opened, family = [], onOpen, onLocked, onTable }) {
   const today = currentDay(now);
   const visited = new Set(opened.filter((d) => index.days[d]));
   const grid = el('div', { class: 'quilt-grid' });
@@ -50,7 +50,19 @@ export function renderQuilt(container, { index, now, opened, onOpen, onLocked, o
       el('p', { class: 'quilt-sub' }, sub),
     ),
     el('p', { class: 'quilt-note' }, note(today, visited.has(today))),
-    el('div', { class: 'quilt' }, grid),
+    el(
+      'div',
+      { class: 'quilt' },
+      grid,
+      visited.has(24) && family.length
+        ? el(
+            'div',
+            { class: 'quilt-names', 'aria-label': 'Die ganze Familie' },
+            el('p', { class: 'quilt-names-title' }, 'Fertig genäht für'),
+            el('p', { class: 'quilt-names-list' }, family.join(' · ')),
+          )
+        : null,
+    ),
     el(
       'div',
       { class: 'quilt-actions row' },

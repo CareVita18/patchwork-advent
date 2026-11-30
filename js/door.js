@@ -9,8 +9,11 @@ import * as stories from './blocks/stories.js';
 import * as tasks from './blocks/tasks.js';
 import * as draw from './blocks/draw.js';
 import * as breathe from './blocks/breathe.js';
+import * as trophy from './blocks/trophy.js';
+import * as memorybook from './blocks/memorybook.js';
+import * as recap from './blocks/recap.js';
 
-export const RENDERERS = { text, image, quiz, stories, tasks, draw, breathe };
+export const RENDERERS = { text, image, quiz, stories, tasks, draw, breathe, trophy, memorybook, recap };
 
 function backButton(label, extraClass) {
   return el(
