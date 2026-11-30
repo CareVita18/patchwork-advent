@@ -4,7 +4,7 @@ import { readFile, writeFile, readdir, mkdir, unlink } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { join, extname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { ITERATIONS, randomSaltB64, deriveKey, encryptJson } from '../js/crypto.js';
+import { ITERATIONS, randomSaltB64, deriveKey, encryptJson, decryptJson } from '../js/crypto.js';
 import { validateDoor, validateMeta } from './schema.mjs';
 
 const MIME = { '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp' };
@@ -26,6 +26,19 @@ async function imageData(privateDir, name) {
     if (existsSync(path)) return `data:${mime};base64,${(await readFile(path)).toString('base64')}`;
   }
   throw new Error(`Bild ${name} fehlt in private/bilder`);
+}
+
+// Gleiches Salz wie im letzten Build, solange das Zauberwort gleich bleibt:
+// So bleibt der Schlüssel gleich, und schon geöffnete Seiten können neue Türchen weiter lesen.
+async function previousSalt(outDir, word, iterations) {
+  try {
+    const prev = JSON.parse(await readFile(join(outDir, 'index.json'), 'utf8'));
+    if (prev.iterations !== iterations) return null;
+    await decryptJson(prev.meta, await deriveKey(word, prev.salt, prev.iterations));
+    return prev.salt;
+  } catch {
+    return null;
+  }
 }
 
 async function readDoors(privateDir) {
@@ -55,9 +68,10 @@ export async function buildSite({ privateDir, outDir, iterations = ITERATIONS })
   if (errors.length) throw new Error('Ungültige Inhalte:\n' + errors.join('\n'));
 
   const doors = loaded.map((l) => l.door).sort((a, b) => a.day - b.day);
-  const warnings = doors
-    .filter((d) => d.day < 24 && !d.stundenzettel?.trim())
-    .map((d) => `Türchen ${d.day}: kein Stundenzettel-Eintrag`);
+  const warnings = [
+    ...doors.filter((d) => d.day < 24 && !d.stundenzettel?.trim()).map((d) => `Türchen ${d.day}: kein Stundenzettel-Eintrag`),
+    ...doors.filter((d) => d.entwurf).map((d) => `Türchen ${d.day}: noch im Entwurf – vor dem ${d.day}.12. freigeben lassen`),
+  ];
 
   const entries = doors
     .filter((d) => d.day < 24 && d.stundenzettel?.trim())
@@ -79,9 +93,9 @@ export async function buildSite({ privateDir, outDir, iterations = ITERATIONS })
     }
   }
 
-  const salt = randomSaltB64();
-  const key = await deriveKey(word, salt, iterations);
   await mkdir(outDir, { recursive: true });
+  const salt = (await previousSalt(outDir, word, iterations)) || randomSaltB64();
+  const key = await deriveKey(word, salt, iterations);
 
   const index = { v: 1, salt, iterations, meta: await encryptJson(meta, key), days: {} };
   for (const d of doors) {

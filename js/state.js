@@ -13,6 +13,7 @@ function setPerDay(store, key, day, id, value) {
 }
 
 export const getResults = (store) => store.get('results', {});
+export const replaceResults = (store, results) => store.set('results', results);
 export function saveResult(store, day, qid, w, p) {
   store.set('results', recordResult(getResults(store), day, qid, w, p));
 }

@@ -57,7 +57,10 @@ export function renderDoor(container, door, ctx) {
     ),
   );
 
+  const perType = {};
   door.blocks.forEach((block, blockIndex) => {
+    // typeIndex: das wievielte Element dieses Typs (z. B. erstes Quiz = 0) – stabil, auch wenn davor ein Foto eingefügt wird
+    const typeIndex = (perType[block.type] = (perType[block.type] ?? -1) + 1);
     const renderer = RENDERERS[block.type];
     if (!renderer) {
       console.warn('Unbekannter Block:', block.type);
@@ -67,7 +70,7 @@ export function renderDoor(container, door, ctx) {
       el(
         'section',
         { class: `card block block-${block.type}` },
-        renderer.render(block, { ...ctx, day: door.day, blockIndex }),
+        renderer.render(block, { ...ctx, day: door.day, blockIndex, typeIndex }),
       ),
     );
   });

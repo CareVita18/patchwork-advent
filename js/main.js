@@ -1,10 +1,10 @@
 // Start: Zauberwort, Decke, Türchen, Tabelle.
 import { el, toast } from './dom.js';
-import { parsePreview, isUnlocked, dayLabel } from './schedule.js';
+import { parsePreview, doorState, dayLabel } from './schedule.js';
 import { createStore, NS, NS_PREVIEW } from './storage.js';
 import { getWord, saveWord, forgetWord, openedDays, getResults } from './state.js';
 import { normalizeWord } from './crypto.js';
-import { fetchIndex, openMeta, fetchDoor, WrongWordError } from './data.js';
+import { fetchIndex, openMeta, loadDoor, WrongWordError, DecryptError } from './data.js';
 import { renderQuilt } from './quilt.js';
 import { renderDoor } from './door.js';
 import { renderTable } from './table.js';
@@ -24,6 +24,31 @@ const store = createStore(preview ? NS_PREVIEW : NS, backend);
 let index = null;
 let key = null;
 let meta = null;
+let unlockMessage = '';
+
+const WORD_CHANGED = 'Das Zauberwort hat sich geändert. Bitte das neue eingeben – es steht in der WhatsApp-Nachricht.';
+const NOT_YET = 'Dieses Türchen wird gerade noch genäht – schaut später nochmal rein.';
+const lockedText = (day) => `Geduld! Türchen ${day} öffnet am ${dayLabel(day)}.`;
+
+// Index neu laden. Hat sich das Salz geändert (neues Zauberwort), wird der Schlüssel neu abgeleitet.
+// Passt das gemerkte Wort nicht mehr: vergessen und WrongWordError weitergeben.
+async function refreshIndex() {
+  const next = await fetchIndex();
+  const changed = next.salt !== index.salt || next.iterations !== index.iterations;
+  index = next;
+  if (changed) {
+    try {
+      ({ key, meta } = await openMeta(next, getWord(store)));
+    } catch (e) {
+      if (e instanceof WrongWordError) {
+        forgetWord(store);
+        key = null;
+      }
+      throw e;
+    }
+  }
+  return key;
+}
 
 function showMessage(text, retry) {
   app.replaceChildren(
@@ -62,6 +87,11 @@ function renderUnlock(errorText) {
     button.disabled = true;
     button.textContent = 'Einen Moment …';
     try {
+      try {
+        index = await fetchIndex(); // immer mit dem neuesten Stand prüfen
+      } catch {
+        /* offline: mit dem vorhandenen Index weiter */
+      }
       ({ key, meta } = await openMeta(index, word));
       saveWord(store, word);
       route();
@@ -75,6 +105,16 @@ function renderUnlock(errorText) {
     }
   });
 
+  // iPhone/iPad: Safari und das Home-Bildschirm-Icon haben getrennten Speicher.
+  const iosHint =
+    navigator.standalone === false
+      ? el(
+          'p',
+          { class: 'story-hint' },
+          'Tipp fürs iPhone oder iPad: Wenn ihr die Decke auf den Home-Bildschirm legen wollt, macht das am besten jetzt gleich (Teilen-Symbol → „Zum Home-Bildschirm“) und öffnet sie ab dann nur noch dort. Sonst fängt die Tabelle dort von vorne an.',
+        )
+      : null;
+
   app.replaceChildren(
     el(
       'section',
@@ -83,12 +123,20 @@ function renderUnlock(errorText) {
       el('h1', {}, 'Hallo ihr zwei!'),
       el('p', {}, 'Hier wartet eure Adventsdecke. Bitte gebt einmal das Zauberwort ein – danach merkt sich das Gerät es.'),
       form,
+      iosHint,
     ),
   );
 }
 
+// Umleitungen ersetzen den Verlaufseintrag – sonst landet „Zurück“ wieder auf der Umleitung.
 function goHome() {
-  location.hash = '#/';
+  if ((location.hash || '#/') === '#/') route();
+  else location.replace('#/');
+}
+
+function tapDoor(day) {
+  if (doorState(day, now(), index.days) === 'locked') toast(lockedText(day));
+  else location.hash = `#/tuer/${day}`;
 }
 
 function showQuilt() {
@@ -97,10 +145,7 @@ function showQuilt() {
     now: now(),
     opened: openedDays(store),
     family: meta.family,
-    onOpen: (day) => {
-      location.hash = `#/tuer/${day}`;
-    },
-    onLocked: (day) => toast(`Geduld! Türchen ${day} öffnet am ${dayLabel(day)}.`),
+    onTap: tapDoor,
     onTable: () => {
       location.hash = '#/tabelle';
     },
@@ -108,33 +153,60 @@ function showQuilt() {
 }
 
 async function showDoor(day) {
-  if (!(day >= 1 && day <= 24) || !isUnlocked(day, now())) {
-    toast(day >= 1 && day <= 24 ? `Geduld! Türchen ${day} öffnet am ${dayLabel(day)}.` : 'Dieses Türchen gibt es nicht.');
-    goHome();
-    return;
-  }
-  if (!index.days[day]) {
-    toast('Dieses Türchen wird gerade noch genäht – schaut später nochmal rein.');
+  const target = location.hash;
+  let state = doorState(day, now(), index.days);
+  if (state === 'invalid' || state === 'locked') {
+    toast(state === 'locked' ? lockedText(day) : 'Dieses Türchen gibt es nicht.');
     goHome();
     return;
   }
   showMessage('Der Flicken wird aufgetrennt …');
+  let door = null;
   try {
-    const door = await fetchDoor(day, key);
-    if (!door) {
-      toast('Dieses Türchen wird gerade noch genäht – schaut später nochmal rein.');
-      goHome();
-      return;
+    if (state === 'missing') {
+      await refreshIndex();
+      state = doorState(day, now(), index.days);
     }
-    renderDoor(app, door, { players: meta.players, family: meta.family, store, refresh: route });
-  } catch {
-    showMessage('Das Türchen konnte nicht geladen werden. Ist das Internet an?', () => showDoor(day));
+    if (state === 'open') door = await loadDoor(day, key, refreshIndex);
+  } catch (e) {
+    if (location.hash !== target) return;
+    if (e instanceof WrongWordError) {
+      renderUnlock(WORD_CHANGED);
+    } else if (e instanceof DecryptError) {
+      showMessage('Dieses Türchen klemmt gerade. Bitte gleich nochmal versuchen.', () => showDoor(day));
+    } else {
+      showMessage('Das Türchen konnte nicht geladen werden. Ist das Internet an?', () => showDoor(day));
+    }
+    return;
   }
+  if (location.hash !== target) return; // inzwischen woanders hin getippt
+  if (!door) {
+    toast(NOT_YET);
+    goHome();
+    return;
+  }
+  renderDoor(app, door, { players: meta.players, family: meta.family, store, refresh: route });
+}
+
+// Zurück in die App (Tab oder Home-Bildschirm-App wieder aufgerufen): Stand auffrischen.
+// Ein offenes Türchen wird nicht neu gezeichnet, damit kein Quiz- oder Notizstand verloren geht.
+async function onResume() {
+  if (!index || !key) return;
+  const hash = location.hash || '#/';
+  if (hash.startsWith('#/tuer/')) return;
+  try {
+    await refreshIndex();
+  } catch (e) {
+    if (!(e instanceof WrongWordError)) return;
+    unlockMessage = WORD_CHANGED;
+  }
+  if ((location.hash || '#/') === hash) route();
 }
 
 function route() {
   if (!key) {
-    renderUnlock();
+    renderUnlock(unlockMessage);
+    unlockMessage = '';
     return;
   }
   const hash = location.hash || '#/';
@@ -170,5 +242,11 @@ async function boot() {
 
 window.addEventListener('hashchange', () => {
   if (index) route();
+});
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') onResume();
+});
+window.addEventListener('pageshow', (event) => {
+  if (event.persisted) onResume();
 });
 boot();

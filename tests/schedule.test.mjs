@@ -32,3 +32,15 @@ test('dayLabel nennt Wochentag und Datum', () => {
   assert.equal(dayLabel(1), 'Dienstag, 1. Dezember');
   assert.equal(dayLabel(24), 'Donnerstag, 24. Dezember');
 });
+
+import { doorState } from '../js/schedule.js';
+
+test('doorState: gesperrt, fehlt, offen, ungültig', () => {
+  const days = { 1: 'stern', 3: 'herz' };
+  assert.equal(doorState(3, new Date(2026, 11, 2, 23, 59), days), 'locked');
+  assert.equal(doorState(2, new Date(2026, 11, 2, 20, 0), days), 'missing');
+  assert.equal(doorState(3, new Date(2026, 11, 3, 0, 0), days), 'open');
+  assert.equal(doorState(0, new Date(2026, 11, 3), days), 'invalid');
+  assert.equal(doorState(25, new Date(2026, 11, 26), days), 'invalid');
+  assert.equal(doorState(Number('abc'), new Date(2026, 11, 3), days), 'invalid');
+});

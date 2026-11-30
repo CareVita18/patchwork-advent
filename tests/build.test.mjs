@@ -104,3 +104,34 @@ test('buildSite meldet fehlendes Bild', async () => {
   const { privateDir, outDir } = await fixture([{ ...door2, blocks: [{ type: 'image', src: 'fehlt.jpg' }] }]);
   await assert.rejects(buildSite({ privateDir, outDir, iterations: 1000 }), /fehlt\.jpg/);
 });
+
+test('buildSite behält das Salz, solange das Zauberwort gleich bleibt', async () => {
+  const { privateDir, outDir } = await fixture([door1]);
+  await buildSite({ privateDir, outDir, iterations: 1000 });
+  const first = JSON.parse(await readFile(join(outDir, 'index.json'), 'utf8'));
+  await buildSite({ privateDir, outDir, iterations: 1000 });
+  const second = JSON.parse(await readFile(join(outDir, 'index.json'), 'utf8'));
+  assert.equal(second.salt, first.salt);
+  // ein alter Schlüssel öffnet auch das neu gebaute Türchen
+  const { key } = await openMeta(first, 'probe');
+  const d1 = await decryptJson(JSON.parse(await readFile(join(outDir, 'tuer-01.json'), 'utf8')), key);
+  assert.equal(d1.title, 'Eins');
+});
+
+test('buildSite nimmt bei neuem Zauberwort ein neues Salz', async () => {
+  const { privateDir, outDir } = await fixture([door1]);
+  await buildSite({ privateDir, outDir, iterations: 1000 });
+  const first = JSON.parse(await readFile(join(outDir, 'index.json'), 'utf8'));
+  await writeFile(join(privateDir, 'zauberwort.txt'), 'anders\n');
+  await buildSite({ privateDir, outDir, iterations: 1000 });
+  const second = JSON.parse(await readFile(join(outDir, 'index.json'), 'utf8'));
+  assert.notEqual(second.salt, first.salt);
+  await assert.rejects(openMeta(second, 'probe'), WrongWordError);
+  assert.equal((await openMeta(second, 'anders')).meta.players.s, 'Testa');
+});
+
+test('buildSite warnt bei Türchen im Entwurf', async () => {
+  const { privateDir, outDir } = await fixture([{ ...door24, entwurf: true }]);
+  const { warnings } = await buildSite({ privateDir, outDir, iterations: 1000 });
+  assert.ok(warnings.some((w) => /Türchen 24/.test(w) && /Entwurf/.test(w)));
+});

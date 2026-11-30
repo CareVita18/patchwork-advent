@@ -1,17 +1,24 @@
 // Duell: Frage → laut raten → Auflösen → tippen, wer richtig lag.
 import { el } from '../dom.js';
-import { getResults, saveResult } from '../state.js';
+import { getResults, saveResult, replaceResults } from '../state.js';
+import { quizKey, bonusKey, isQuizKey, migrateLegacyKeys } from '../quizkeys.js';
 import { tally } from '../score.js';
 
 export function render(block, ctx) {
   const { s, u } = ctx.players;
   const points = block.points ?? 1;
-  const prefix = `b${ctx.blockIndex}`;
-  const qid = (n) => `${prefix}q${n}`;
+  const ordinal = ctx.typeIndex ?? 0;
+  const qid = (n) => quizKey(ordinal, n);
   const count = block.questions.length;
+  const GUARD_MS = 450; // ein Doppeltipp soll nicht gleich die nächste Antwort aufdecken
+
+  // Ergebnisse aus der ersten Version (Schlüssel nach Blockposition) übernehmen
+  const before = getResults(ctx.store);
+  const migrated = migrateLegacyKeys(before, ctx.day, ctx.blockIndex, ordinal);
+  if (migrated !== before) replaceResults(ctx.store, migrated);
 
   if (block.bonus) {
-    saveResult(ctx.store, ctx.day, `${prefix}bonus`, block.bonus.to, block.bonus.points);
+    saveResult(ctx.store, ctx.day, bonusKey(ordinal), block.bonus.to, block.bonus.points);
   }
 
   const answeredToday = () => getResults(ctx.store)[ctx.day] || {};
@@ -44,6 +51,8 @@ export function render(block, ctx) {
 
   function question(n) {
     const q = block.questions[n];
+    const shownAt = Date.now();
+    let revealedAt = Infinity;
     const reveal = el('button', { class: 'btn btn-primary btn-wide', type: 'button' }, 'Auflösen');
     const card = el(
       'div',
@@ -62,6 +71,7 @@ export function render(block, ctx) {
           class: `btn choice-${w}`,
           type: 'button',
           onclick: () => {
+            if (Date.now() - revealedAt < GUARD_MS) return;
             saveResult(ctx.store, ctx.day, qid(n), w, points);
             current = n + 1;
             show();
@@ -72,6 +82,8 @@ export function render(block, ctx) {
       );
 
     reveal.addEventListener('click', () => {
+      if (Date.now() - shownAt < GUARD_MS) return;
+      revealedAt = Date.now();
       reveal.remove();
       const answer = el(
         'div',
@@ -91,7 +103,7 @@ export function render(block, ctx) {
   }
 
   function summary() {
-    const mine = Object.fromEntries(Object.entries(answeredToday()).filter(([k]) => k.startsWith(prefix)));
+    const mine = Object.fromEntries(Object.entries(answeredToday()).filter(([k]) => isQuizKey(k, ordinal)));
     const today = tally({ [ctx.day]: mine });
     const total = tally(getResults(ctx.store));
     body.replaceChildren(

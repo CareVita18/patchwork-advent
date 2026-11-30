@@ -16,6 +16,13 @@ export function isUnlocked(day, now) {
   return currentDay(now) >= day;
 }
 
+// Was passiert beim Tippen auf Türchen `day` – jetzt, nicht beim Zeichnen der Decke.
+export function doorState(day, now, days) {
+  if (!Number.isInteger(day) || day < 1 || day > 24) return 'invalid';
+  if (!isUnlocked(day, now)) return 'locked';
+  return days && days[day] ? 'open' : 'missing';
+}
+
 export function parsePreview(search) {
   const value = new URLSearchParams(search || '').get('vorschau');
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value || '');

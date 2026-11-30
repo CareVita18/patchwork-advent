@@ -19,9 +19,16 @@
 <body>
   <div id="banner" hidden></div>
   <main id="app">
-    <p class="loading">Die Decke wird ausgebreitet …</p>
+    <p class="loading" id="boot-loading">Die Decke wird ausgebreitet …</p>
   </main>
   <div id="toast" role="status" aria-live="polite" hidden></div>
+  <script>
+    // Läuft auch auf sehr alten Browsern: Hängt der Start, gibt es wenigstens eine Erklärung.
+    setTimeout(function () {
+      var p = document.getElementById('boot-loading');
+      if (p) p.textContent = 'Das dauert ungewöhnlich lange. Bitte die Seite einmal neu laden. Klappt es dann immer noch nicht, ist der Browser auf diesem Gerät vielleicht zu alt – dann bitte kurz Bescheid sagen.';
+    }, 12000);
+  </script>
   <noscript><p class="loading">Bitte JavaScript einschalten, dann klappt die Decke auf.</p></noscript>
 </body>
 </html>

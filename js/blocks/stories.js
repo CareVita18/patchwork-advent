@@ -31,6 +31,8 @@ function prompt(p, n, count, ctx) {
     const saved = (getNotes(ctx.store)[ctx.day] || {})[p.id] || '';
     const area = el('textarea', { rows: '3', 'aria-label': p.text, placeholder: 'Ein paar Stichworte …' });
     area.value = saved;
+    // Sofort mitspeichern – wer nach dem Tippen einfach weitergeht, verliert nichts.
+    area.addEventListener('input', () => saveNote(ctx.store, ctx.day, p.id, area.value));
     const save = el(
       'button',
       {
@@ -43,7 +45,18 @@ function prompt(p, n, count, ctx) {
       },
       'Fürs Erinnerungsbuch merken',
     );
-    const cancel = el('button', { class: 'btn btn-ghost', type: 'button', onclick: render }, 'Abbrechen');
+    const cancel = el(
+      'button',
+      {
+        class: 'btn btn-ghost',
+        type: 'button',
+        onclick: () => {
+          saveNote(ctx.store, ctx.day, p.id, saved); // Abbrechen stellt den alten Text wieder her
+          render();
+        },
+      },
+      'Abbrechen',
+    );
     box.replaceChildren(
       el('p', { class: 'quiz-progress' }, `Frage ${n + 1} von ${count}`),
       el('p', { class: 'story-q' }, p.text),

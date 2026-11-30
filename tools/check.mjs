@@ -75,6 +75,16 @@ function main() {
       textFiles.push({ path: p, content });
     }
   }
+  // Auch die Texte der noch nicht hochgeladenen Commits sind nach dem Push öffentlich.
+  let range = '@{u}..HEAD';
+  try {
+    execFileSync('git', ['rev-parse', '--verify', '@{u}'], { cwd: root, stdio: 'ignore' });
+  } catch {
+    range = 'HEAD';
+  }
+  const messages = execFileSync('git', ['log', range, '--format=%B'], { cwd: root, encoding: 'utf8' });
+  textFiles.push({ path: `Commit-Nachrichten (${range})`, content: messages });
+
   for (const { path, word } of findLeaks(textFiles, words)) {
     problems.push(`${path}: enthält ein geheimes Wort (${word.slice(0, 2)}…)`);
   }
