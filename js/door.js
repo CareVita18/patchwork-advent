@@ -5,8 +5,9 @@ import { markOpened } from './state.js';
 import * as text from './blocks/text.js';
 import * as image from './blocks/image.js';
 import * as quiz from './blocks/quiz.js';
+import * as stories from './blocks/stories.js';
 
-export const RENDERERS = { text, image, quiz };
+export const RENDERERS = { text, image, quiz, stories };
 
 function backButton(label, extraClass) {
   return el(
